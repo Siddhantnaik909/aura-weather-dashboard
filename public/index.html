@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AURA Weather | Kinetic Glass Forecast</title>
+  <meta name="description" content="A gorgeous, adaptive weather forecasting experience with kinetic glassmorphic visual designs and hyper-localized reports.">
+  <!-- Fonts: Syne for headers, Outfit for clean reads -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=Syne:wght@500;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="theme-clear-day">
+  <div class="app-background"></div>
+  <div class="bg-glow" id="bg-glow"></div>
+
+  <div class="app-wrapper" id="app-wrapper">
+    <!-- Header with Search & Scale Controls -->
+    <header class="app-header">
+      <div class="logo-area">
+        <h1>AURA</h1>
+        <span class="logo-sub">KINETIC GLASS FORECAST</span>
+      </div>
+
+      <div class="controls-area">
+        <form class="search-form" id="search-form" autocomplete="off">
+          <div class="search-input-wrapper">
+            <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input type="text" id="search-input" placeholder="Search any city..." aria-label="Search city">
+            <button type="button" class="clear-btn" id="clear-btn" aria-label="Clear search" style="display: none;">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="18" y1="6" x2="6" y2="18"></line>
+                <line x1="6" y1="6" x2="18" y2="18"></line>
+              </svg>
+            </button>
+            <div class="search-loader" id="search-loader" style="display: none;"></div>
+          </div>
+          <div class="search-results" id="search-results"></div>
+        </form>
+
+        <button class="locate-btn" id="locate-btn" title="Use my location">
+          <svg class="locate-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19 12h3M2 12h3M12 2v3M12 19v3"></path>
+          </svg>
+          <span class="locate-text">Localize</span>
+        </button>
+
+        <div class="soundscape-control" id="soundscape-control" title="Toggle Atmospheric Soundscape">
+          <button class="sound-toggle-btn" id="sound-toggle-btn" aria-label="Toggle Sound">
+            <svg class="sound-icon mute" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+              <line x1="23" y1="9" x2="17" y2="15"></line>
+              <line x1="17" y1="9" x2="23" y2="15"></line>
+            </svg>
+            <svg class="sound-icon play" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: none;">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+              <path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+            </svg>
+          </button>
+          <div class="audio-wave-visual" id="audio-wave-visual">
+            <span class="wave-bar"></span>
+            <span class="wave-bar"></span>
+            <span class="wave-bar"></span>
+            <span class="wave-bar"></span>
+          </div>
+          <input type="range" class="sound-slider" id="sound-slider" min="0" max="100" value="40" aria-label="Soundscape Volume">
+        </div>
+
+        <div class="unit-toggle" id="unit-toggle" title="Switch temperature unit">
+          <button class="unit-btn active" data-unit="C">°C</button>
+          <button class="unit-btn" data-unit="F">°F</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Error Banner -->
+    <div class="error-banner" id="error-banner" style="display: none;">
+      <span class="error-message" id="error-message">Unable to fetch location details.</span>
+      <button class="error-close" id="error-close">×</button>
+    </div>
+
+    <!-- Quick Navigation (Curated Cities) -->
+    <nav class="curated-cities" id="curated-cities">
+      <button class="city-chip" data-lat="28.6139" data-lon="77.2090" data-name="New Delhi" data-country="India">New Delhi</button>
+      <button class="city-chip" data-lat="19.0760" data-lon="72.8777" data-name="Mumbai" data-country="India">Mumbai</button>
+      <button class="city-chip" data-lat="12.9716" data-lon="77.5946" data-name="Bengaluru" data-country="India">Bengaluru</button>
+      <button class="city-chip" data-lat="35.6762" data-lon="139.6503" data-name="Tokyo" data-country="Japan">Tokyo</button>
+      <button class="city-chip" data-lat="64.1466" data-lon="-21.9426" data-name="Reykjavík" data-country="Iceland">Reykjavík</button>
+      <button class="city-chip" data-lat="40.7128" data-lon="-74.0060" data-name="New York" data-country="United States">New York</button>
+    </nav>
+
+    <!-- Atmospheric Alerts Console -->
+    <div class="alerts-console" id="alerts-console" style="display: none;">
+      <div class="alert-header">
+        <svg class="alert-icon pulse" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+          <line x1="12" y1="9" x2="12" y2="13"></line>
+          <line x1="12" y1="17" x2="12.01" y2="17"></line>
+        </svg>
+        <h5>METEOROLOGICAL WARNING SYSTEM</h5>
+      </div>
+      <div class="alert-body" id="alert-messages">
+        <!-- Dyn. Warnings inject -->
+      </div>
+    </div>
+
+    <!-- Main Layout -->
+    <main class="dashboard-grid" id="dashboard-grid">
+      <!-- HERO AREA: Current Weather & Basic Stats -->
+      <section class="dashboard-card hero-card" id="hero-card">
+        <div class="hero-header">
+          <div class="location-details">
+            <h2 id="location-name">Detecting position...</h2>
+            <div class="local-time-wrapper">
+              <span class="time-badge" id="local-time">--:-- --</span>
+              <span class="date-badge" id="local-date">Loading date...</span>
+            </div>
+          </div>
+          <div class="weather-badge-container">
+            <span class="condition-badge" id="weather-desc">Aura Scan</span>
+          </div>
+        </div>
+
+        <div class="hero-body">
+          <div class="temp-readout-wrapper">
+            <span class="temp-value" id="current-temp">--</span>
+            <span class="temp-symbol" id="temp-symbol">°</span>
+          </div>
+          <div class="weather-artwork-glow"></div>
+          <div class="weather-artwork" id="weather-artwork">
+            <svg class="artwork-svg pulse" viewBox="0 0 100 100">
+              <circle cx="50" cy="50" r="20" fill="none" stroke="currentColor" stroke-width="4"></circle>
+              <line x1="50" y1="10" x2="50" y2="20" stroke="currentColor" stroke-width="4"></line>
+              <line x1="50" y1="80" x2="50" y2="90" stroke="currentColor" stroke-width="4"></line>
+              <line x1="10" y1="50" x2="20" y2="50" stroke="currentColor" stroke-width="4"></line>
+              <line x1="80" y1="50" x2="90" y2="50" stroke="currentColor" stroke-width="4"></line>
+            </svg>
+          </div>
+        </div>
+
+        <div class="hero-footer-grid">
+          <div class="hero-footer-item">
+            <span class="footer-item-label">LOW / HIGH</span>
+            <strong class="footer-item-val"><span id="temp-min">--</span>° / <span id="temp-max">--</span>°</strong>
+          </div>
+          <div class="hero-footer-item">
+            <span class="footer-item-label">FEELS LIKE</span>
+            <strong class="footer-item-val" id="apparent-temp">--°</strong>
+          </div>
+          <div class="hero-footer-item">
+            <span class="footer-item-label">HUMIDITY</span>
+            <strong class="footer-item-val" id="hero-humidity">--%</strong>
+          </div>
+          <div class="hero-footer-item">
+            <span class="footer-item-label">WIND</span>
+            <strong class="footer-item-val" id="hero-wind">-- km/h</strong>
+          </div>
+        </div>
+      </section>
+
+      <!-- 7-DAY FORECAST -->
+      <section class="dashboard-card forecast-card" id="forecast-card">
+        <h3>7-Day Atmosphere</h3>
+        <div class="daily-list" id="daily-list">
+          <div class="forecast-skeleton"></div>
+          <div class="forecast-skeleton"></div>
+          <div class="forecast-skeleton"></div>
+          <div class="forecast-skeleton"></div>
+          <div class="forecast-skeleton"></div>
+        </div>
+      </section>
+
+      <!-- HOURLY FLOW (Wave Chart) -->
+      <section class="dashboard-card hourly-card" id="hourly-card">
+        <div class="hourly-header">
+          <h3>Hourly Temperature Flow</h3>
+          <span class="hourly-sub" id="hourly-date-label">Today</span>
+        </div>
+        <div class="hourly-chart-container">
+          <svg class="hourly-svg-chart" id="hourly-svg-chart" viewBox="0 0 1200 160" preserveAspectRatio="none">
+            <defs>
+              <linearGradient id="chart-glow" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="var(--chart-line-color)" stop-opacity="0.35"></stop>
+                <stop offset="100%" stop-color="var(--chart-line-color)" stop-opacity="0.0"></stop>
+              </linearGradient>
+            </defs>
+            <!-- Baseline horizontal grids representing temp levels -->
+            <line x1="0" y1="30" x2="1200" y2="30" stroke="rgba(255,255,255,0.03)" stroke-width="1.5" stroke-dasharray="3 3"></line>
+            <line x1="0" y1="75" x2="1200" y2="75" stroke="rgba(255,255,255,0.03)" stroke-width="1.5" stroke-dasharray="3 3"></line>
+            <line x1="0" y1="120" x2="1200" y2="120" stroke="rgba(255,255,255,0.03)" stroke-width="1.5" stroke-dasharray="3 3"></line>
+            <path class="chart-area" id="chart-area" d=""></path>
+            <path class="chart-line" id="chart-line" d=""></path>
+            <!-- Glowing active temperature tracking node circle -->
+            <circle class="chart-hotpoint" id="chart-hotpoint" cx="-20" cy="-20" r="6.5" fill="var(--chart-line-color)" stroke="#ffffff" stroke-width="3" filter="drop-shadow(0 0 8px var(--chart-line-color))"></circle>
+          </svg>
+          <div class="hourly-list" id="hourly-list">
+            <!-- Hourly scroll elements rendered in app.js -->
+          </div>
+        </div>
+      </section>
+
+      <!-- DETAIL MODULES GRID -->
+      <div class="details-grid" id="details-grid">
+        <!-- WIND COMPASS -->
+        <section class="dashboard-card detail-card wind-card">
+          <h4>Wind Velocity</h4>
+          <div class="compass-widget">
+            <div class="compass-dial">
+              <div class="compass-point north">N</div>
+              <div class="compass-point east">E</div>
+              <div class="compass-point south">S</div>
+              <div class="compass-point west">W</div>
+              <div class="compass-needle-wrapper" id="compass-needle-wrapper">
+                <div class="compass-needle"></div>
+              </div>
+            </div>
+            <div class="compass-readout">
+              <span class="readout-value" id="wind-speed">--</span>
+              <span class="readout-unit">km/h</span>
+              <span class="readout-direction" id="wind-dir-desc">--</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- SUN CYCLE ARC -->
+        <section class="dashboard-card detail-card sun-card">
+          <h4>Solar Schedule</h4>
+          <div class="sun-widget">
+            <div class="sun-arc-container">
+              <svg class="sun-arc-svg" viewBox="0 0 200 100" preserveAspectRatio="xMidYMid meet">
+                <defs>
+                  <linearGradient id="sun-glow" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="var(--sun-color)" stop-opacity="0.25"></stop>
+                    <stop offset="100%" stop-color="var(--sun-color)" stop-opacity="0.0"></stop>
+                  </linearGradient>
+                </defs>
+                <path d="M 10 90 A 80 80 0 0 1 190 90" fill="none" stroke="rgba(255,255,255,0.15)" stroke-width="2" stroke-dasharray="4 3"></path>
+                <path id="sun-arc-filled" d="" fill="url(#sun-glow)" stroke="var(--accent-glow-color)" stroke-width="3" style="display: none;"></path>
+                <line x1="5" y1="90" x2="195" y2="90" stroke="rgba(255,255,255,0.25)" stroke-width="1"></line>
+                <circle id="sun-node" cx="10" cy="90" r="7" fill="var(--sun-color)" filter="drop-shadow(0 0 6px var(--sun-color))" style="display: none;"></circle>
+              </svg>
+            </div>
+            <div class="sun-timings">
+              <div class="timing-item">
+                <svg viewBox="0 0 24 24" class="sun-icon-mini" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"></path>
+                  <circle cx="12" cy="12" r="4"></circle>
+                </svg>
+                <div class="timing-label">
+                  <span>Sunrise</span>
+                  <strong id="sunrise-time">--:--</strong>
+                </div>
+              </div>
+              <div class="timing-item sunset-item">
+                <svg viewBox="0 0 24 24" class="sun-icon-mini" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M17 18a5 5 0 0 0-10 0M12 2v7M4.93 4.93l2.83 2.83M16.24 7.76l2.83-2.83M2 12h2M20 12h2"></path>
+                  <line x1="2" y1="18" x2="22" y2="18"></line>
+                </svg>
+                <div class="timing-label">
+                  <span>Sunset</span>
+                  <strong id="sunset-time">--:--</strong>
+                </div>
+              </div>
+            </div>
+            <div class="sun-countdown" id="sun-countdown">Awaiting solar telemetry...</div>
+          </div>
+        </section>
+
+        <!-- UV AND HUMIDITY PANEL -->
+        <section class="dashboard-card detail-card double-panel-card">
+          <div class="panel-section border-right">
+            <h4>UV Index</h4>
+            <div class="uv-widget">
+              <div class="uv-number-wrap">
+                <span class="uv-value" id="uv-val">--</span>
+                <span class="uv-badge" id="uv-badge">Scan</span>
+              </div>
+              <div class="uv-track">
+                <div class="uv-fill" id="uv-fill" style="width: 0%;"></div>
+              </div>
+              <p class="uv-desc" id="uv-desc">No data fetched yet.</p>
+            </div>
+          </div>
+          
+          <div class="panel-section">
+            <h4>Comfort Metrics</h4>
+            <div class="comfort-widgets">
+              <div class="comfort-item">
+                <div class="comfort-header">
+                  <span>Humidity</span>
+                  <span class="comfort-val" id="humidity-val">--%</span>
+                </div>
+                <div class="comfort-track">
+                  <div class="comfort-fill" id="humidity-fill" style="width: 0%;"></div>
+                </div>
+              </div>
+              <div class="comfort-item">
+                <div class="comfort-header">
+                  <span>Precipitation</span>
+                  <span class="comfort-val" id="precip-val">-- mm</span>
+                </div>
+                <div class="comfort-track">
+                  <div class="comfort-fill" id="precip-fill" style="width: 0%;"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- EXTRA TECHNICAL METRICS -->
+        <section class="dashboard-card detail-card tech-metrics-card">
+          <h4>Technical Readings</h4>
+          <div class="tech-grid">
+            <div class="tech-item">
+              <div class="tech-icon-wrap">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                </svg>
+              </div>
+              <div class="tech-meta">
+                <span class="tech-label">Surface Pressure</span>
+                <strong class="tech-value" id="pressure-val">-- hPa</strong>
+              </div>
+            </div>
+
+            <div class="tech-item">
+              <div class="tech-icon-wrap">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <circle cx="12" cy="12" r="10"></circle>
+                  <line x1="2" y1="12" x2="22" y2="12"></line>
+                  <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+                </svg>
+              </div>
+              <div class="tech-meta">
+                <span class="tech-label">Visibility Range</span>
+                <strong class="tech-value" id="visibility-val">-- km</strong>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- AIR QUALITY INDEX -->
+        <section class="dashboard-card detail-card aqi-card">
+          <h4>Atmospheric Integrity (AQI)</h4>
+          <div class="aqi-widget">
+            <div class="aqi-ring-wrap">
+              <svg class="aqi-ring-svg" viewBox="0 0 100 100">
+                <circle class="ring-bg" cx="50" cy="50" r="40" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="8"></circle>
+                <circle class="ring-fill" id="aqi-ring-fill" cx="50" cy="50" r="40" fill="none" stroke="var(--chart-line-color)" stroke-width="8" stroke-dasharray="251.2" stroke-dashoffset="251.2" transform="rotate(-90 50 50)"></circle>
+              </svg>
+              <div class="aqi-readout">
+                <span class="aqi-number" id="aqi-value">--</span>
+                <span class="aqi-label" id="aqi-rating">Good</span>
+              </div>
+            </div>
+            <div class="aqi-pollutants-list">
+              <div class="pollutant-row">
+                <span>PM2.5</span>
+                <span id="pm25-val">-- µg/m³</span>
+              </div>
+              <div class="pollutant-row">
+                <span>PM10</span>
+                <span id="pm10-val">-- µg/m³</span>
+              </div>
+              <div class="pollutant-row">
+                <span>Ozone (O₃)</span>
+                <span id="o3-val">-- µg/m³</span>
+              </div>
+            </div>
+          </div>
+          <div class="aqi-recommendation" id="aqi-recommendation">Initializing environmental sensors...</div>
+        </section>
+
+        <!-- LUNAR ASTRONOMY & DAYLIGHT ANALYTICS -->
+        <section class="dashboard-card detail-card lunar-card">
+          <h4>Lunar Astronomy</h4>
+          <div class="lunar-widget">
+            <div class="lunar-visual-wrap">
+              <svg class="lunar-svg" viewBox="0 0 100 100">
+                <defs>
+                  <pattern id="moon-texture" width="10" height="10" patternUnits="userSpaceOnUse">
+                    <circle cx="2" cy="2" r="1.5" fill="rgba(255,255,255,0.04)"></circle>
+                    <circle cx="7" cy="6" r="1.2" fill="rgba(255,255,255,0.03)"></circle>
+                  </pattern>
+                  <filter id="moon-glow" x="-20%" y="-20%" width="140%" height="140%">
+                    <feGaussianBlur stdDeviation="6" result="blur"></feGaussianBlur>
+                    <feComposite in="SourceGraphic" in2="blur" operator="over"></feComposite>
+                  </filter>
+                </defs>
+                <circle cx="50" cy="50" r="36" fill="#f1f5f9" filter="url(#moon-glow)" style="opacity: 0.15;"></circle>
+                <circle cx="50" cy="50" r="36" fill="rgba(241, 245, 249, 0.95)"></circle>
+                <circle cx="50" cy="50" r="36" fill="url(#moon-texture)"></circle>
+                <path id="moon-shadow-mask" d="" fill="rgba(3, 7, 18, 0.88)"></path>
+                <circle cx="50" cy="50" r="36" fill="none" stroke="rgba(255,255,255,0.15)" stroke-width="1.5"></circle>
+              </svg>
+              <div class="lunar-phase-text" id="lunar-phase-desc">Waxing Gibbous</div>
+            </div>
+            
+            <div class="lunar-stats">
+              <div class="lunar-stat-row">
+                <span>Cycle Age</span>
+                <span id="lunar-cycle-age">-- days</span>
+              </div>
+              <div class="lunar-stat-row">
+                <span>Daylight Delta</span>
+                <span id="daylight-delta-val">-- min</span>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <footer class="app-footer">
+      <p>Data provided by Open-Meteo API via Local Proxy Cache Server. Atmospheric Design Engine &copy; 2026 AURA.</p>
+    </footer>
+  </div>
+
+  <!-- ==========================================================================
+       FUTURISTIC ATMOSPHERIC RADAR SCANNER OVERLAY
+       ========================================================================== -->
+  <div class="scan-overlay" id="scan-overlay" style="display: none;">
+    <div class="scan-radar-screen">
+      <div class="scan-radar-grid"></div>
+      <div class="scan-radar-sweep"></div>
+      <div class="scan-radar-line"></div>
+      <div class="scan-radar-circles">
+        <div class="radar-circle"></div>
+        <div class="radar-circle"></div>
+        <div class="radar-circle"></div>
+      </div>
+      <div class="radar-pings" id="radar-pings"></div>
+    </div>
+    
+    <div class="scan-info-console">
+      <div class="scan-status-header">
+        <span class="pulse-dot"></span>
+        <span class="scan-status-title">ATMOSPHERIC RADAR PROBE</span>
+      </div>
+      <div class="scan-telemetry-log" id="scan-telemetry">
+        Initializing atmospheric sonar sweep...
+      </div>
+      <div class="scan-progress-bar">
+        <div class="scan-progress-fill" id="scan-progress"></div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
